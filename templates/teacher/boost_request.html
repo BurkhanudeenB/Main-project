@@ -1,0 +1,94 @@
+<!-- teacher/boost_request.html -->
+{% extends "base.html" %}
+{% block title %}Send Boost Request{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.85rem;color:var(--neon-blue);">{{ current_user.subject }}</span>
+    <a href="/teacher/leave_requests" class="header-link">← Leave Requests</a>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">🚀 Send Boost Request to Principal</h2>
+
+  {% if success %}
+  <div class="alert alert-success">✅ Boost request sent to Principal!</div>
+  {% endif %}
+
+  <!-- My Sent Requests -->
+  {% if sent_requests %}
+  <h3 class="section-heading">My Requests</h3>
+  <div class="table-wrap" style="margin-bottom:28px;">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Student</th><th>Subject</th><th>Reason</th><th>Status</th><th>Boost %</th></tr>
+      </thead>
+      <tbody>
+        {% for r in sent_requests %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);font-weight:700;">{{ r.student.name }}</td>
+          <td>{{ r.subject }}</td>
+          <td style="max-width:150px;font-size:0.85rem;">{{ r.reason }}</td>
+          <td>
+            <span class="badge {% if r.status == 'approved' %}badge-success{% elif r.status == 'rejected' %}badge-danger{% else %}badge-warning{% endif %}">
+              {% if r.status == 'approved' %}✅ Approved
+              {% elif r.status == 'rejected' %}❌ Rejected
+              {% else %}⏳ Pending{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if r.status == 'approved' %}
+            <span style="color:var(--neon-green);font-weight:700;">+{{ r.boost_percent }}%</span>
+            {% else %}
+            <span style="color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Send Boost Request Form -->
+  <div class="panel" style="width:min(96vw,520px);margin:0;">
+    <div class="corner-bl"></div>
+    <div class="logo-badge">
+      <span class="logo-icon">🚀</span>
+      <h1>New Boost Request</h1>
+    </div>
+
+    <form method="POST" class="stagger">
+      <div class="field">
+        <label>Select Student</label>
+        <select name="student_id" required>
+          <option value="">— Select Student —</option>
+          {% for s in students %}
+          <option value="{{ s.id }}">
+            {{ s.name }} ({{ s.reg_no }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Reason for Boost</label>
+        <textarea name="reason" rows="4" required
+          style="width:100%;background:rgba(0,20,50,0.7);border:1px solid rgba(0,212,255,0.2);
+                 border-radius:10px;color:var(--text-main);padding:12px 16px;
+                 font-family:'Rajdhani',sans-serif;font-size:1rem;outline:none;resize:vertical;"
+          placeholder="Why does this student deserve attendance boost?
+E.g., Medical issues, Family emergency, Academic excellence..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">📤 Send to Principal</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

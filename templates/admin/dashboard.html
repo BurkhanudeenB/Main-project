@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.85rem;color:var(--text-muted);">👨‍💼 {{ current_user.name }}</span>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">⚙️ Admin Dashboard</h2>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">{{ teachers|length }}</div>
+      <div class="stat-label">Teachers</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-green);text-shadow:var(--glow-green);">{{ students|length }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <a href="/admin/add_teacher" class="btn btn-primary" style="width:auto;display:inline-block;margin-right:10px;">➕ Add Teacher</a>
+    <a href="/admin/add_student" class="btn btn-success" style="width:auto;display:inline-block;margin-right:10px;">➕ Add Student</a>
+    <a href="/admin/timetable"   class="btn btn-secondary" style="width:auto;display:inline-block;margin-right:10px;">📅 Timetable</a>
+    <a href="/admin/settings"    class="btn btn-secondary" style="width:auto;display:inline-block;">⚙️ Settings</a>
+  </div>
+
+  <!-- Teachers Table -->
+  <h3 class="section-heading">👨‍🏫 Teachers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Subject</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for t in teachers %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);">{{ t.name }}</td>
+          <td>{{ t.subject }}</td>
+          <td>
+            <a href="/admin/edit_teacher/{{ t.id }}" class="tbl-btn edit">Edit</a>
+            <a href="/admin/delete_teacher/{{ t.id }}" class="tbl-btn del" onclick="return confirm('Delete?')">Delete</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="color:var(--text-muted);text-align:center;">No teachers added yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Students Table -->
+  <h3 class="section-heading" style="margin-top:32px;">🎓 Students</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Reg No</th><th>Name</th><th>Dept</th><th>Year</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);font-family:'Exo 2',sans-serif;font-weight:700;">{{ s.reg_no }}</td>
+          <td>{{ s.name }}</td>
+          <td>{{ s.dept }}</td>
+          <td>{{ s.year }}</td>
+          <td>
+            <a href="/admin/edit_student/{{ s.id }}" class="tbl-btn edit">Edit</a>
+            <a href="/admin/delete_student/{{ s.id }}" class="tbl-btn del" onclick="return confirm('Delete?')">Delete</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">No students added yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

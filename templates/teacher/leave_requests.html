@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Leave Requests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <a href="{{ url_for('teacher_dashboard') }}" class="header-link">← Dashboard</a>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">📄 Student Leave Requests</h2>
+
+  <div class="field">
+  <label>Recommendation (optional)</label>
+  <textarea name="recommendation"
+    placeholder="Suggestion to principal..."></textarea>
+</div>
+
+  {% if pending %}
+  <table>
+    <thead>
+      <tr>
+        <th>Student</th>
+        <th>Type</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Days</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in pending %}
+      <tr>
+        <td>{{ r.student.name }}</td>
+        <td>{{ r.leave_type }}</td>
+        <td>{{ r.from_date }}</td>
+        <td>{{ r.to_date }}</td>
+        <td>{{ r.days_count }}</td>
+        <td>{{ r.reason }}</td>
+        <td>{{ r.status }}</td>
+        <td>
+          <a href="/teacher/leave/approve/{{ r.id }}">✅ Approve</a>
+          <a href="/teacher/leave/reject/{{ r.id }}">❌ Reject</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p>No leave requests</p>
+  {% endif %}
+</div>
+{% endblock %}

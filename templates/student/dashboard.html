@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.8rem;color:var(--text-muted);">🎓 {{ current_user.name }}</span>
+    <a href="/student/change_password" class="header-link">🔑 Password</a>
+    <a href="/student/leave" class="header-link">📋 Apply Leave</a>
+    <a href="/logout" class="header-link">Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">🎓 My Attendance</h2>
+  <p style="color:var(--text-muted);margin-bottom:24px;font-size:0.9rem;">
+    Reg No: <span style="color:var(--neon-blue);">{{ current_user.reg_no }}</span>
+  </p>
+
+  {% if stats %}
+  <div class="subject-grid">
+    {% for subject, data in stats.items() %}
+    <div class="subject-card {% if data.status == 'safe' %}card-safe{% elif data.status == 'warning' %}card-warning{% else %}card-danger{% endif %}">
+
+      <div class="subject-header">
+        <h3 class="subject-name">{{ subject }}</h3>
+        <span class="subject-badge {% if data.status == 'safe' %}badge-success{% elif data.status == 'warning' %}badge-warning{% else %}badge-danger{% endif %}">
+          {% if data.status == 'safe' %}✅ Safe{% elif data.status == 'warning' %}⚠️ Warning{% else %}🔴 Danger{% endif %}
+        </span>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap">
+        <div class="progress-bar {% if data.status == 'safe' %}progress-safe{% elif data.status == 'warning' %}progress-warning{% else %}progress-danger{% endif %}"
+             style="width:{{ [data.final_percent if data.final_percent else data.percent, 100]|min }}%"></div>
+      </div>
+
+      <div class="subject-stats">
+        <span style="font-size:1.6rem;font-weight:800;">
+          {{ data.final_percent if data.final_percent else data.percent }}%
+        </span>
+        <span style="color:var(--text-muted);font-size:0.85rem;">
+          {{ data.attended }}/{{ data.total }} classes
+        </span>
+      </div>
+
+      <!-- Logic Info -->
+      <div class="bunk-info">
+        {% if data.percent < 30 %}
+          <div class="bunk-alert">🚫 Below 30% → Only Principal can help</div>
+        {% elif data.percent < 75 %}
+          <div class="bunk-alert">📄 Upload documents to improve attendance</div>
+        {% else %}
+          <div class="bunk-safe">😎 Safe zone</div>
+        {% endif %}
+      </div>
+
+      <!-- ✅ NEW: MORE BUTTON -->
+      <button onclick="toggleDetails('{{ subject }}')" 
+              class="btn btn-secondary" 
+              style="margin-top:10px;">
+        More
+      </button>
+
+      <!-- ✅ NEW: HIDDEN DETAILS -->
+      <div id="details-{{ subject }}" 
+           style="display:none; margin-top:12px; background:rgba(0,0,0,0.4); padding:10px; border-radius:8px; font-size:0.85rem;">
+
+        <p>Original Attendance : {{ data.percent }}%</p>
+        <p>After Leave         : {{ data.final_percent if data.final_percent else data.percent }}%</p>
+        <p>Leave Days Used     : {{ data.leave_days if data.leave_days else 0 }}</p>
+        <p>Boost Added         : {{ ((data.final_percent - data.percent) if data.final_percent > data.percent else 0) | round(1) }}%</p>
+
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleDetails(subject) {
+    let el = document.getElementById("details-" + subject);
+
+    if (el.style.display === "none") {
+        el.style.display = "block";
+    } else {
+        el.style.display = "none";
+    }
+}
+</script>
+{% endblock %}

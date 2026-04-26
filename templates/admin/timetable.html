@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <a href="/admin/dashboard" class="header-link">← Dashboard</a>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">📅 Timetable Setup</h2>
+
+  <form method="POST">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Period</th><th>Start Time</th><th>End Time</th><th>Teacher</th></tr>
+        </thead>
+        <tbody>
+          {% for p in defaults %}
+          {% set existing = periods | selectattr('period_no', 'equalto', p.period) | first %}
+          <tr>
+            <td style="color:var(--neon-blue);font-family:'Exo 2',sans-serif;font-weight:700;">Period {{ p.period }}</td>
+            <td><input type="time" name="start_{{ p.period }}" value="{{ existing.start_time if existing else p.start }}" style="background:rgba(0,20,50,0.7);border:1px solid rgba(0,212,255,0.2);border-radius:8px;color:var(--text-main);padding:8px;font-family:'Rajdhani',sans-serif;"></td>
+            <td><input type="time" name="end_{{ p.period }}"   value="{{ existing.end_time   if existing else p.end   }}" style="background:rgba(0,20,50,0.7);border:1px solid rgba(0,212,255,0.2);border-radius:8px;color:var(--text-main);padding:8px;font-family:'Rajdhani',sans-serif;"></td>
+            <td>
+              <select name="teacher_{{ p.period }}" style="background:rgba(0,20,50,0.7);border:1px solid rgba(0,212,255,0.2);border-radius:8px;color:var(--text-main);padding:8px;font-family:'Rajdhani',sans-serif;width:100%;">
+                <option value="">-- Select Teacher --</option>
+                {% for t in teachers %}
+                <option value="{{ t.id }}" {% if existing and existing.teacher_id == t.id %}selected{% endif %}>{{ t.name }} ({{ t.subject }})</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button type="submit" class="btn btn-primary" style="margin-top:20px;">💾 Save Timetable</button>
+  </form>
+</div>
+{% endblock %}

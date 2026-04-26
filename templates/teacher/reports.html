@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Teacher Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.85rem;color:var(--neon-blue);">{{ current_user.subject }}</span>
+    <a href="/teacher/dashboard" class="header-link">← Dashboard</a>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">📊 Reports — {{ current_user.subject }}</h2>
+
+  <!-- Filter Row -->
+  <div class="filter-row">
+    <!-- Date Filter -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/teacher/reports?filter=today&att={{ att_filter }}"
+         class="btn {% if filter_type=='today' %}btn-primary{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">📅 Today</a>
+      <a href="/teacher/reports?filter=week&att={{ att_filter }}"
+         class="btn {% if filter_type=='week' %}btn-primary{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">📅 This Week</a>
+      <a href="/teacher/reports?filter=all&att={{ att_filter }}"
+         class="btn {% if filter_type=='all' %}btn-primary{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">📅 All Time</a>
+    </div>
+
+    <!-- Attendance Filter -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/teacher/reports?filter={{ filter_type }}&att=all"
+         class="btn {% if att_filter=='all' %}btn-primary{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">👥 All Students</a>
+      <a href="/teacher/reports?filter={{ filter_type }}&att=low"
+         class="btn {% if att_filter=='low' %}btn-primary{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">⚠️ Below 75%</a>
+      <a href="/teacher/reports?filter={{ filter_type }}&att=danger"
+         class="btn {% if att_filter=='danger' %}btn-danger-btn{% else %}btn-secondary{% endif %}"
+         style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">🔴 Below 65%</a>
+    </div>
+
+    <!-- Export -->
+    <a href="/teacher/export_csv?filter={{ filter_type }}&att={{ att_filter }}"
+       class="btn btn-success"
+       style="width:auto;padding:8px 16px;font-size:0.85rem;margin-bottom:0;">📤 Export & Send to HOD</a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" style="margin-top:20px;">
+    <div class="stat-card">
+      <div class="stat-num">{{ report|length }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-green);text-shadow:var(--glow-green);">
+        {{ report|selectattr('status','equalto','safe')|list|length }}
+      </div>
+      <div class="stat-label">Safe ✅</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:#ffcc00;">
+        {{ report|selectattr('status','equalto','warning')|list|length }}
+      </div>
+      <div class="stat-label">Warning ⚠️</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-red);text-shadow:0 0 20px rgba(255,64,96,0.4);">
+        {{ report|selectattr('status','equalto','danger')|list|length }}
+      </div>
+      <div class="stat-label">Danger 🔴</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap" style="margin-top:20px;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Reg No</th>
+          <th>Name</th>
+          <th>Total</th>
+          <th>Attended</th>
+          <th>%</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in report %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);font-family:'Exo 2',sans-serif;font-weight:700;">{{ r.student.reg_no }}</td>
+          <td>{{ r.student.name }}</td>
+          <td>{{ r.total }}</td>
+          <td>{{ r.attended }}</td>
+          <td style="font-weight:700;
+            {% if r.status=='safe' %}color:var(--neon-green);
+            {% elif r.status=='warning' %}color:#ffcc00;
+            {% else %}color:var(--neon-red);{% endif %}">
+            {{ r.percent }}%
+          </td>
+          <td>
+            <span class="badge
+              {% if r.status=='safe' %}badge-success
+              {% elif r.status=='warning' %}badge-warning
+              {% else %}badge-danger{% endif %}">
+              {% if r.status=='safe' %}✅ Safe
+              {% elif r.status=='warning' %}⚠️ Warning
+              {% else %}🔴 Danger{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:30px;">No records found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

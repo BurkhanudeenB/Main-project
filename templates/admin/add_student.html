@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Add Student{% endblock %}
+
+{% block content %}
+<div class="scene" style="align-items:flex-start;padding-top:40px;">
+  <div class="panel" style="width:min(96vw,520px);">
+    <div class="corner-bl"></div>
+    <div class="logo-badge">
+      <span class="logo-icon">📸</span>
+      <h1>Add Student</h1>
+      <p>Capture photo + fill details</p>
+    </div>
+
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    <!-- Camera -->
+    <div class="camera-box">
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas" style="display:none;"></canvas>
+      <img id="captured" style="display:none;width:100%;border-radius:10px;" alt="Captured">
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <button type="button" class="btn btn-secondary" onclick="startCamera()" id="startBtn">📷 Start Camera</button>
+      <button type="button" class="btn btn-primary"   onclick="capturePhoto()" id="captureBtn" disabled>📸 Capture</button>
+      <button type="button" class="btn btn-secondary" onclick="retake()" id="retakeBtn" style="display:none;">🔄 Retake</button>
+    </div>
+
+    <form method="POST" id="studentForm" class="stagger">
+      <input type="hidden" name="photo_data" id="photo_data">
+      <input type="hidden" name="face_descriptor" id="face_descriptor">
+      <div class="field"><label>Register Number</label><input name="reg_no" placeholder="e.g. 21IT001" required autocomplete="off"></div>
+      <div class="field"><label>Full Name</label><input name="name" placeholder="Student full name" required></div>
+      <div class="field"><label>Department</label><input name="dept" placeholder="e.g. IT, CSE, ECE" required></div>
+      <div class="field"><label>Year</label>
+        <select name="year" required>
+          <option value="">Select Year</option>
+          <option value="1">1st Year</option>
+          <option value="2">2nd Year</option>
+          <option value="3">3rd Year</option>
+          <option value="4">4th Year</option>
+        </select>
+      </div>
+      <div class="field"><label>Gmail</label><input name="gmail" type="email" placeholder="student@gmail.com" required></div>
+      <button type="submit" class="btn btn-success" id="submitBtn" disabled>💾 Save Student</button>
+    </form>
+
+    <a href="/admin/dashboard" class="link">← Back</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+let stream = null;
+let capturedDescriptor = null;
+
+// Load face-api models
+const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+
+async function startCamera() {
+  try {
+    // Load models first
+    document.getElementById('startBtn').textContent = '⏳ Loading models...';
+    document.getElementById('startBtn').disabled = true;
+
+    await Promise.all([
+      faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+    ]);
+
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+    document.getElementById('video').srcObject = stream;
+    document.getElementById('video').style.display = 'block';
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('captureBtn').disabled = false;
+    document.getElementById('startBtn').textContent = '📷 Camera On';
+  } catch(e) {
+    alert('Error: ' + e.message);
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('startBtn').textContent = '📷 Start Camera';
+  }
+}
+
+async function capturePhoto() {
+  const video  = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  // Detect face + get descriptor
+  document.getElementById('captureBtn').textContent = '⏳ Processing...';
+  document.getElementById('captureBtn').disabled = true;
+
+  const detection = await faceapi
+    .detectSingleFace(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }))
+    .withFaceLandmarks()
+    .withFaceDescriptor();
+
+  if (!detection) {
+    alert('❌ No face detected! Please look at camera and try again.');
+    document.getElementById('captureBtn').disabled = false;
+    document.getElementById('captureBtn').textContent = '📸 Capture';
+    return;
+  }
+
+  capturedDescriptor = Array.from(detection.descriptor);
+  document.getElementById('face_descriptor').value = JSON.stringify([capturedDescriptor]);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+  document.getElementById('photo_data').value = dataUrl;
+
+  document.getElementById('captured').src = dataUrl;
+  document.getElementById('captured').style.display = 'block';
+  document.getElementById('video').style.display = 'none';
+  document.getElementById('captureBtn').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'inline-block';
+  document.getElementById('submitBtn').disabled = false;
+
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  document.getElementById('captureBtn').textContent = '📸 Capture';
+}
+
+function retake() {
+  document.getElementById('captured').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'none';
+  document.getElementById('captureBtn').style.display = 'inline-block';
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('photo_data').value = '';
+  document.getElementById('face_descriptor').value = '';
+  capturedDescriptor = null;
+  startCamera();
+}
+</script>
+{% endblock %}

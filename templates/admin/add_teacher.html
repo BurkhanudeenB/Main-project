@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Add Teacher{% endblock %}
+{% block content %}
+<div class="scene">
+  <div class="panel">
+    <div class="corner-bl"></div>
+    <div class="logo-badge">
+      <span class="logo-icon">👨‍🏫</span>
+      <h1>Add Teacher</h1>
+    </div>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="POST" class="stagger">
+      <div class="field"><label>Full Name</label><input name="name" placeholder="Teacher name" required autocomplete="off"></div>
+      <div class="field"><label>Subject</label><input name="subject" placeholder="e.g. Mathematics, Science" required></div>
+      <div class="field"><label>Password</label><input name="password" type="password" placeholder="Set password" required></div>
+      <button type="submit" class="btn btn-primary">✅ Add Teacher</button>
+    </form>
+    <a href="/admin/dashboard" class="link">← Back</a>
+  </div>
+</div>
+{% endblock %}

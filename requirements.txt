@@ -1,0 +1,10 @@
+Flask
+flask-sqlalchemy
+flask-login
+Pillow
+face_recognition
+numpy
+flask
+flask_sqlalchemy
+flask_login
+gunicorn

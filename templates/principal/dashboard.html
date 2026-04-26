@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Principal Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.85rem;color:var(--text-muted);">👑 {{ current_user.name }}</span>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+
+  
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">👑 Principal Dashboard</h2>
+
+  <a href="/principal/boost_requests" class="btn btn-secondary">
+  📄 Boost Requests ({{ pending_boosts }})
+</a>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">{{ teachers|length }}</div>
+      <div class="stat-label">Teachers</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-green);text-shadow:var(--glow-green);">{{ students|length }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:#ffcc00;">{{ warning_count }}</div>
+      <div class="stat-label">Warning ⚠️</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-red);text-shadow:0 0 20px rgba(255,64,96,0.4);">{{ danger_count }}</div>
+      <div class="stat-label">Danger 🔴</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--neon-green);text-shadow:var(--glow-green);">{{ safe_count }}</div>
+      <div class="stat-label">Safe ✅</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-bottom:32px;">
+
+    <!-- Pie Chart -->
+    <div class="chart-card">
+      <h3 class="chart-title">📊 Overall Attendance Status</h3>
+      <div style="position:relative;height:260px;display:flex;align-items:center;justify-content:center;">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Bar Chart -->
+    <div class="chart-card">
+      <h3 class="chart-title">📈 Subject Wise Attendance</h3>
+      <div style="position:relative;height:260px;">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Low Attendance -->
+  {% if low_attendance %}
+  <h3 class="section-heading">⚠️ Low Attendance Students</h3>
+  <div class="table-wrap" style="margin-bottom:32px;">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Reg No</th><th>Name</th><th>Subject</th><th>%</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in low_attendance %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);font-family:'Exo 2',sans-serif;font-weight:700;">{{ r.student.reg_no }}</td>
+          <td>{{ r.student.name }}</td>
+          <td>{{ r.subject }}</td>
+          <td style="font-weight:700;{% if r.status=='warning' %}color:#ffcc00;{% else %}color:var(--neon-red);{% endif %}">
+            {{ r.percent }}%
+          </td>
+          <td>
+            <span class="badge {% if r.status=='warning' %}badge-warning{% else %}badge-danger{% endif %}">
+              {% if r.status=='warning' %}⚠️ Warning{% else %}🔴 Danger{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="margin-bottom:32px;">
+    <span style="font-size:3rem;">✅</span>
+    <p style="margin-top:16px;">All students have good attendance!</p>
+  </div>
+  {% endif %}
+
+  <!-- Teachers Overview -->
+  <h3 class="section-heading">👨‍🏫 Teachers Overview</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Subject</th><th>Sessions Today</th></tr></thead>
+      <tbody>
+        {% for t in teachers %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+          <td style="color:var(--neon-blue);">{{ t.name }}</td>
+          <td>{{ t.subject }}</td>
+          <td style="color:var(--neon-green);">{{ teacher_sessions.get(t.id, 0) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Chart Data from Flask ──
+const safeCount    = {{ safe_count }};
+const warningCount = {{ warning_count }};
+const dangerCount  = {{ danger_count }};
+const subjectData  = {{ subject_data | tojson }};
+
+// ── Pie Chart ──
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Safe ✅', 'Warning ⚠️', 'Danger 🔴'],
+    datasets: [{
+      data: [safeCount, warningCount, dangerCount],
+      backgroundColor: [
+        'rgba(0,255,136,0.8)',
+        'rgba(255,204,0,0.8)',
+        'rgba(255,64,96,0.8)'
+      ],
+      borderColor: [
+        '#00ff88',
+        '#ffcc00',
+        '#ff4060'
+      ],
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        labels: {
+          color: '#e8f4ff',
+          font: { family: 'Rajdhani', size: 13 }
+        }
+      }
+    },
+    cutout: '65%'
+  }
+});
+
+// ── Bar Chart ──
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+  type: 'bar',
+  data: {
+    labels: subjectData.map(s => s.subject),
+    datasets: [{
+      label: 'Avg Attendance %',
+      data: subjectData.map(s => s.avg),
+      backgroundColor: subjectData.map(s =>
+        s.avg >= 75 ? 'rgba(0,255,136,0.7)' :
+        s.avg >= 65 ? 'rgba(255,204,0,0.7)' :
+                     'rgba(255,64,96,0.7)'
+      ),
+      borderColor: subjectData.map(s =>
+        s.avg >= 75 ? '#00ff88' :
+        s.avg >= 65 ? '#ffcc00' : '#ff4060'
+      ),
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        labels: {
+          color: '#e8f4ff',
+          font: { family: 'Rajdhani', size: 13 }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#5a8aaa', font: { family: 'Rajdhani' } },
+        grid:  { color: 'rgba(0,212,255,0.08)' }
+      },
+      y: {
+        min: 0, max: 100,
+        ticks: {
+          color: '#5a8aaa',
+          font: { family: 'Rajdhani' },
+          callback: v => v + '%'
+        },
+        grid: { color: 'rgba(0,212,255,0.08)' }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

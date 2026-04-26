@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Boost Requests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <a href="/principal/dashboard" class="header-link">← Dashboard</a>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">🚀 Boost Requests</h2>
+
+  <!-- Pending -->
+  <h3 class="section-heading">⏳ Pending Requests</h3>
+  {% if pending %}
+  <div class="table-wrap" style="margin-bottom:28px;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Current %</th>
+          <th>Teacher</th>
+          <th>Subject</th>
+          <th>Reason</th>
+          <th>Boost %</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in pending %}
+        <tr>
+          <td style="color:var(--text-muted);">{{ loop.index }}</td>
+
+          <td style="color:var(--neon-blue);font-weight:700;">
+            {{ r.student.name }}<br>
+            <small style="color:var(--text-muted);">{{ r.student.reg_no }}</small>
+          </td>
+
+          <td style="color:var(--neon-red);font-weight:700;">
+            {{ r.current_percent }}%
+          </td>
+
+          <td>{{ r.teacher.name }}</td>
+          <td>{{ r.subject }}</td>
+
+          <!-- ✅ UPDATED -->
+          <td style="max-width:160px;font-size:0.85rem;">
+            {{ r.reason }}<br>
+            <small style="color:var(--text-muted);">
+              {{ r.recommendation }}
+            </small>
+          </td>
+
+          <td>
+            <form method="POST" action="/principal/boost/approve/{{ r.id }}"
+                  style="display:flex;gap:6px;align-items:center;">
+              <input type="number" name="boost_percent" min="1" max="20"
+                     placeholder="%" required
+                     style="width:60px;background:rgba(0,20,50,0.7);
+                            border:1px solid rgba(0,212,255,0.2);
+                            border-radius:6px;color:var(--text-main);
+                            padding:6px;
+                            font-family:'Rajdhani',sans-serif;
+                            text-align:center;">
+              <button type="submit" class="tbl-btn edit">✅ Approve</button>
+            </form>
+          </td>
+
+          <td>
+            <a href="/principal/boost/reject/{{ r.id }}" class="tbl-btn del">❌ Reject</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:30px;">
+    <p>No pending boost requests 🎉</p>
+  </div>
+  {% endif %}
+
+  <!-- Approved -->
+  {% if approved %}
+  <h3 class="section-heading" style="margin-top:24px;">✅ Approved Boosts</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Subject</th><th>Boost Given</th><th>By Teacher</th></tr>
+      </thead>
+      <tbody>
+        {% for r in approved %}
+        <tr>
+          <td style="color:var(--neon-blue);">{{ r.student.name }}</td>
+          <td>{{ r.subject }}</td>
+          <td style="color:var(--neon-green);font-weight:700;">+{{ r.boost_percent }}%</td>
+          <td>{{ r.teacher.name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

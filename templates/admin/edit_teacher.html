@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit Teacher{% endblock %}
+{% block content %}
+<div class="scene">
+  <div class="panel">
+    <div class="corner-bl"></div>
+    <div class="logo-badge">
+      <span class="logo-icon">✏️</span>
+      <h1>Edit Teacher</h1>
+    </div>
+    <form method="POST" class="stagger">
+      <div class="field"><label>Full Name</label><input name="name" value="{{ teacher.name }}" required></div>
+      <div class="field"><label>Subject</label><input name="subject" value="{{ teacher.subject }}" required></div>
+      <div class="field"><label>New Password (leave blank to keep)</label><input name="password" type="password" placeholder="New password"></div>
+      <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+    </form>
+    <a href="/admin/dashboard" class="link">← Back</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block head %}
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="brand">🤖 Bunk Prevention</span>
+  <div style="display:flex;gap:16px;align-items:center;">
+    <span style="font-size:0.85rem;color:var(--neon-blue);">{{ current_user.subject }}</span>
+    <span style="font-size:0.85rem;color:var(--text-muted);">👨‍🏫 {{ current_user.name }}</span>
+    <a href="/logout" class="logout-btn">🔌 Logout</a>
+  </div>
+</div>
+
+<div class="page-content">
+  <h2 class="page-title">👨‍🏫 Teacher Dashboard</h2>
+
+  <!-- Current Period -->
+  <div class="period-card">
+    {% if period %}
+    <div class="period-active">
+      <span class="period-badge">Period {{ period.period }}</span>
+      <span class="period-time">{{ period.start }} — {{ period.end }}</span>
+      <span class="period-time" style="color:var(--neon-green);margin-left:auto;" id="liveClock"></span>
+    </div>
+    {% else %}
+    <div class="period-inactive">⏰ No active period right now — Check timetable</div>
+    {% endif %}
+  </div>
+
+  <!-- Buttons -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px;">
+    
+    <button class="btn btn-primary" onclick="initAttendance()"
+      id="attendBtn" {% if not period %}disabled{% endif %}>
+      🤖 Take Attendance
+    </button>
+
+    <button class="btn btn-secondary" onclick="doRescan()"
+      id="rescanBtn" style="display:none;">
+      🔄 Rescan
+    </button>
+
+    <a href="/teacher/reports" class="btn btn-secondary">
+      📊 View Reports
+    </a>
+
+    <!-- ✅ NEW -->
+    <a href="/teacher/leave_requests" class="btn btn-secondary">
+  📄 Leave Requests ({{ pending_leaves }})
+</a>
+
+<a href="/teacher/boost_request" class="btn btn-secondary">
+  🚀 Send Boost Request
+</a>
+
+  </div>
+
+  <!-- Model Status -->
+  <div id="modelStatus" style="display:none;" class="alert alert-success">
+    Loading models...
+  </div>
+
+  <!-- Scanner -->
+  <div id="scannerUI" style="display:none;">
+    <video id="video" autoplay muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="scanResult"></div>
+  </div>
+
+  <!-- Sessions -->
+  {% if sessions %}
+  <h3>📋 Today's Sessions</h3>
+  <table>
+    <thead>
+      <tr><th>Period</th><th>Date</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>Period {{ s.period_no }}</td>
+        <td>{{ s.date }}</td>
+        <td>{{ s.status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+// CLOCK
+setInterval(() => {
+  const el = document.getElementById('liveClock');
+  if (el) el.innerText = new Date().toLocaleTimeString();
+}, 1000);
+
+// GLOBAL
+let sessionId = null;
+let labeledDescriptors = [];
+let studentMap = {};
+
+// START
+async function initAttendance() {
+  document.getElementById('modelStatus').style.display = 'block';
+
+  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+
+  await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+
+  const res = await fetch('/teacher/get_descriptors');
+  const data = await res.json();
+
+  labeledDescriptors = data.students.map(s => {
+    studentMap[s.name] = s.id;
+    return new faceapi.LabeledFaceDescriptors(
+      s.name,
+      s.descriptors.map(d => new Float32Array(d))
+    );
+  });
+
+  startSession();
+}
+
+// START SESSION
+async function startSession() {
+  const res = await fetch('/teacher/start_attendance', {method:'POST'});
+  const data = await res.json();
+
+  sessionId = data.session_id;
+
+  document.getElementById('scannerUI').style.display = 'block';
+
+  startCamera();
+}
+
+// CAMERA
+async function startCamera() {
+  const stream = await navigator.mediaDevices.getUserMedia({video:true});
+  const video = document.getElementById('video');
+  video.srcObject = stream;
+
+  video.onloadedmetadata = () => detectLoop(video);
+}
+
+// DETECTION LOOP
+async function detectLoop(video) {
+  const canvas = document.getElementById('overlay');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const matcher = new faceapi.FaceMatcher(labeledDescriptors, 0.6);
+
+  setInterval(async () => {
+    const detections = await faceapi
+      .detectAllFaces(video)
+      .withFaceLandmarks()
+      .withFaceDescriptors();
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    let present = [];
+
+    detections.forEach(det => {
+      const match = matcher.findBestMatch(det.descriptor);
+      const box = det.detection.box;
+
+      ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+      if(match.label !== "unknown"){
+        present.push(studentMap[match.label]);
+        ctx.fillText(match.label, box.x, box.y);
+      }
+    });
+
+    sendAttendance(present);
+
+  }, 2000);
+}
+
+// SEND
+async function sendAttendance(presentIds){
+  await fetch('/teacher/process_scan_faceapi',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      session_id: sessionId,
+      scan_no: 1,
+      present_ids: presentIds
+    })
+  });
+
+  document.getElementById('scanResult').innerHTML =
+    "Present: " + presentIds.length;
+}
+
+</script>
+{% endblock %}

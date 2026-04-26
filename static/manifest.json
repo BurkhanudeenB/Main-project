@@ -1,0 +1,22 @@
+{
+  "name": "Bunk Prevention System",
+  "short_name": "BunkStop",
+  "description": "AI Smart Attendance & Bunk Prevention",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020810",
+  "theme_color": "#00d4ff",
+  "orientation": "portrait",
+ "icons": [
+  {
+    "src": "/static/icon.png",
+    "sizes": "192x192",
+    "type": "image/png"
+  },
+  {
+    "src": "/static/icon.png",
+    "sizes": "512x512",
+    "type": "image/png"
+  }
+]
+}
